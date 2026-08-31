@@ -1,0 +1,81 @@
+# PMC
+
+Open-access articles from PubMed Central. `src/open_ire/spiders/pmc.py`.
+
+- API docs: <https://www.ncbi.nlm.nih.gov/books/NBK25501/> (E-utilities)
+- OA Subset: <https://pmc.ncbi.nlm.nih.gov/tools/openftlist/>
+- Transport: **JSON API**, then an S3 bucket listing for the PDF
+
+```
+pixi run search-terms pmc "university of washington"
+```
+
+## What we query
+
+Three chained requests per term:
+
+**1. `esearch`** — find PMCIDs:
+
+```
+"<term>"[Affiliation] AND open access[filter]
+```
+
+| Parameter | Value |
+| --- | --- |
+| `db` | `pmc` |
+| `term` | the query above |
+| `retmax` | 100 |
+| `retstart` | paging offset |
+
+**2. `esummary`** — metadata for each batch of UIDs.
+
+**3. S3 listing** — `https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=<PMCID>`
+to find the actual PDF key.
+
+`NCBI_API_KEY` raises the rate limit from 3 to 10 requests/second; without it
+the spider runs at 1 request/second with no concurrency.
+
+## Full text and phrases
+
+**Neither is a problem here — the query is field-scoped.** `[Affiliation]`
+restricts matching to the affiliation field, so full-text mentions cannot
+produce a hit.
+
+**Phrases are honored exactly.** Verified 2026-08-31:
+
+| Query | Hits |
+| --- | --- |
+| `"university of washington"[Affiliation] AND open access[filter]` | 44,940 |
+| `"washington of university"[Affiliation]` | **0** |
+| `university of washington[Affiliation]` (unquoted) | 247,164 |
+
+The reversed phrase returning 0 confirms true phrase matching; the unquoted
+form returning 5× more confirms quoting matters.
+
+## How affiliation is determined
+
+**At query time**, by the source. `"<term>"[Affiliation]` asks NCBI for records
+whose affiliation field contains the phrase, so no post-filter is needed.
+
+This is the pattern OSTI could not use, because OSTI's `author:` index does not
+cover affiliation text. PMC's does.
+
+**Caveat:** matching is still by *name string*, not by an institution
+identifier, so it inherits the usual ambiguity — "Washington University" in
+St. Louis is a different institution. Unlike OSTI, no exclusion list is applied.
+This has not been measured.
+
+## What we extract
+
+From `esummary`: `title`, `sortdate`/`epubdate`/`pubdate` → publication date,
+`source` → journal, `authors`, `uid` → `reference` (PMCID), and
+`https://pmc.ncbi.nlm.nih.gov/articles/<PMCID>/` → url. The PDF URL comes from
+the S3 listing, matching `PMC<id>.<version>/PMC<id>.<version>.pdf`.
+
+`extra` does **not** record the search term or any affiliation evidence.
+
+## Notes
+
+`ROBOTSTXT_OBEY = False` — E-utilities is the sanctioned programmatic
+interface and NCBI's robots.txt targets the HTML site. Standard pipeline
+otherwise; see [[Pipeline]].

@@ -1,0 +1,54 @@
+# Datamart
+
+Current UW faculty, from the UW Libraries data mart.
+`src/open_ire/spiders/datamart.py`.
+
+- Internal PostgreSQL database — not a public API
+- Transport: **direct SQL** (SQLAlchemy), no HTTP
+
+```
+pixi run resume datamart
+```
+
+Requires `DATAMART_USER`, `DATAMART_PASS`, `DATAMART_HOST`, and optionally
+`DATAMART_PORT` (default 5432). Raises `RuntimeError` if credentials are
+missing.
+
+## What we query
+
+```sql
+SELECT e.display_first_name, e.display_last_name, e.uw_netid,
+       o."ORCID_ID" AS orcid_id
+FROM uw_employees e
+LEFT OUTER JOIN oris_orcids o
+  ON e.uw_netid = o."UWNetID"
+WHERE e.current_faculty_ind = 'Y'
+```
+
+No search terms are involved. Rows lacking a first name, last name, or NetID
+are skipped.
+
+## How affiliation is determined
+
+**This spider *is* the affiliation authority.** It does not infer anything —
+it reads UW's own employment records. `current_faculty_ind = 'Y'` is the
+definition of "is UW faculty" that the rest of the system depends on.
+
+The author names it produces feed [[OpenAlex]] and [[Web of Science]], which
+search *by person* rather than by keyword. That is why those two spiders have
+no over-collection problem: affiliation was settled upstream, before any
+article was looked at.
+
+Note the scope: **current faculty only**. Former faculty, students,
+postdocs and staff are outside it, which bounds what the author-search spiders
+can find.
+
+## What it produces
+
+`AuthorItem`s with a `ParsedAuthor` and identifiers — NetID-derived email and
+ORCID where available. `AuthorIdentifierPipeline` stores them. This spider
+produces **no articles**.
+
+## Notes
+
+See [[Pipeline]]. The engine is disposed on spider close.

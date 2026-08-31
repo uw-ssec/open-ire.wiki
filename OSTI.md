@@ -1,0 +1,163 @@
+# OSTI
+
+DOE-funded research from OSTI.GOV. `src/open_ire/spiders/osti.py`.
+
+- API docs: <https://www.osti.gov/api/v1/docs>
+- Endpoint: `https://www.osti.gov/api/v1/records`
+- Transport: **JSON API**
+
+```
+pixi run search-terms osti "university of washington"
+pixi run resume osti --skip-existing-with-files   # re-attempt missing PDFs
+```
+
+## What we query
+
+One request per search term, paginated 100 rows at a time:
+
+| Parameter | Value |
+| --- | --- |
+| `q` | `"<term>"` — the term, quoted |
+| `has_fulltext` | `true` |
+| `rows` | `100` |
+| `page` | incrementing |
+
+Terms come from `OPEN_IRE_SEARCH_TERMS` (see [[Spider Reference]]).
+Pagination continues while a full page comes back — counted on **records
+returned**, not records kept, so filtering cannot truncate a crawl early.
+
+## Full-text search: yes, and this is the central problem
+
+**`q` is site-wide.** It searches title, abstract, authors, organizations
+**and the indexed full text of the PDF**. A hit therefore proves only that the
+phrase appears *somewhere*, possibly in a bibliography.
+
+Verified on record [10158090](https://www.osti.gov/biblio/10158090):
+
+| Probe | Hits |
+| --- | --- |
+| `osti_id:10158090 AND fulltext:"university of washington"` | **1** |
+| `… AND title:` / `description:` / `research_org:` / `author:` | 0 |
+
+The phrase appears nowhere in that record's metadata or on its biblio page.
+
+**Phrases are quoted but stopwords are dropped.** `q="washington of
+university"` returns 8,553 hits — "of" is not indexed, so
+`"university of washington"` effectively matches the phrase *university
+washington*. That also lets "Washington University" (St. Louis) through.
+
+**Field scoping exists** and is useful for cross-checking:
+`research_org:("university of washington" AND seattle)` returns ~1,895.
+But `author:` does **not** index affiliation text —
+`author:"university of washington"` returns **0** — which is why we cannot
+simply scope the query (see below).
+
+## How affiliation is determined
+
+Because the query cannot be scoped without losing recall, **each record is
+checked after retrieval** and dropped if it has no UW affiliation. This happens
+in `parse()` before the item is yielded, so a rejected record costs no PDF
+download and no SharePoint upload.
+
+**Fields treated as affiliation** (`OstiSpider.WORK_AFFILIATION_FIELDS`, plus
+author brackets):
+
+| Field | Kind | Note |
+| --- | --- | --- |
+| `research_orgs` | work | performing organization |
+| `sponsor_orgs` | work | on OSTI these are UW *centers and departments* — "Inst. for Nuclear Theory", "Beckman Cryo-EM Center" — not funders as in ERIC |
+| `contributing_org` | work | bare string, semicolon-separated |
+| `assignee` | work | patents; a patent assigned to UW is unambiguous |
+| `authors` `[...]` | author | affiliation bracketed into each name |
+
+**Deliberately excluded:** `title`, `description`, `subjects`. A report *about*
+a UW facility is not UW's work — record 2311080, *"Evaluation of the
+Radioactive Material Release in the Harborview Research Building"*, was
+authored at **Brookhaven** and names UW only in its title and abstract. A test
+pins this.
+
+Also excluded: `rights`, free-text legalese whose only useful case is already
+covered by `assignee`.
+
+**Matching.** `OstiSpider._is_our_institution()` checks one institution string
+against two settings lists:
+
+- `OPEN_IRE_INSTITUTION_NAMES` — names identifying UW
+- `OPEN_IRE_EXCLUDED_INSTITUTIONS` — other institutions sharing those names
+  (Washington University in St. Louis, George Washington, Washington State,
+  Western/Eastern/Central Washington)
+
+Plain lowercase substrings, not regexes, so they can be edited without reading
+the code. Fields packing several institutions with semicolons are split first,
+so one collaborator's city cannot disqualify another's match.
+
+### Why not just scope the query?
+
+Because affiliation lives on the **author** more often than on the work, and
+OSTI's `author:` index does not cover affiliation text. Measured across 1,000
+live records (346 kept):
+
+| Evidence | Kept | Share |
+| --- | --- | --- |
+| author only | 190 | 55% |
+| both | 122 | 35% |
+| work only | 34 | 10% |
+
+A `research_org:`-scoped query would silently lose more than half.
+
+## Results
+
+On 1,000 live records for `"university of washington"`: **346 kept (34.6%)**,
+654 dropped. Zero kept without recorded evidence; zero dropped records carrying
+UW in any affiliation-bearing field.
+
+Known limits, measured on the 23,258-row corpus:
+
+- 5 institution strings (0.02%) are ambiguous — two `"Washington University
+  (US)"` with no city, two the historical `"Washington Univ., Richland …
+  Joint Center for Graduate Study"`.
+- 12 rows (0.1%) carry no organization metadata at all.
+- An article whose only UW connection is in the PDF body is dropped by design.
+
+`"Easthern Washington University"` — misspelled in OSTI's own data — was
+slipping past the exclusion list and is now handled explicitly.
+
+## What we extract
+
+`title`, `description` → abstract, `authors` (affiliation and ORCID stripped
+from names), `doi`, `journal_issn`, `publication_date`, `osti_id` → reference,
+`links[rel=fulltext]` → file URLs, `links[rel=citation]` → url.
+
+`extra` keeps `journal_name`, `journal_volume`, `journal_issue`, `publisher`,
+`product_type`, `subjects`, `sponsor_orgs`, `research_orgs`,
+`contributing_org`, plus two tracing fields:
+
+```python
+extra["search_term"] = "university of washington"
+extra["affiliation_evidence"] = {
+    "work":   ["Univ. of Washington, Seattle, WA (United States)"],
+    "author": ["University of Washington, Seattle, WA"],
+}
+```
+
+**OSTI is currently the only spider that records either.**
+
+## Crawl behavior
+
+`custom_settings`: `DOWNLOAD_DELAY = 1`, 4 concurrent requests,
+`ROBOTSTXT_OBEY = False` (OSTI's robots.txt restricts Googlebot only;
+`/servlets/purl/` is open to other agents), and `BackoffRetryMiddleware` at
+priority 560 — OSTI rate-limits bursts of PDF downloads with 503s and dropped
+connections, which retry successfully after a pause. 403 and 404 pass straight
+through.
+
+Some `links[rel=fulltext]` point at dead external hosts (e.g.
+`efw.bpa.gov`); those fail fast on DNS and the article is stored without a file.
+
+## Notes
+
+- Every record checked (800 live) had both `osti_id` and `title`; the guard for
+  their absence is defensive and appears unreachable.
+- Standard pipeline; see [[Pipeline]]. Recovery runs that re-attempt missing
+  PDFs use `pixi run resume osti --skip-existing-with-files`, which is a
+  per-run setting rather than anything the spider configures.

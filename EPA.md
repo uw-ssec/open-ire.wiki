@@ -1,0 +1,61 @@
+# EPA
+
+EPA Science Inventory. `src/open_ire/spiders/epa.py`.
+
+- Site: <https://cfpub.epa.gov/si/>
+- API docs: none used
+- Transport: **HTML scrape** (meta tags plus page body)
+
+```
+pixi run search-terms epa "university of washington"
+```
+
+## What we query
+
+```
+https://cfpub.epa.gov/si/si_public_search_results.cfm?searchall=<term>&count=<n>
+```
+
+| Parameter | Value |
+| --- | --- |
+| `searchall` | the search term |
+| `count` | page size |
+| `startIndex` | offset, when `-a page=` is given |
+
+The parameter is literally named `searchall` — unscoped by construction. Result
+links (`si_public_record_report.cfm`) are followed to detail pages, and
+pagination follows the "Next" link.
+
+## Full text and phrases
+
+**Unverified.** Attempts to read a result count from the search page did not
+yield a parseable number, so neither full-text reach nor phrase handling has
+been confirmed.
+
+## How affiliation is determined
+
+**It isn't.** No affiliation check; whatever `searchall` returns is collected.
+
+EPA is the smallest repository we hold — 70 rows in the 2026-06-16 database —
+and the *most* UW-dense: 43 of 70 (61%) contain a UW string. So the absolute
+over-collection is small even though the mechanism is unguarded.
+
+## What we extract
+
+Dublin Core meta tags plus page body:
+
+- `DC.title` → title
+- `DC.description` → abstract
+- `DC.date.created`, or the "Product Published Date:" body text → publication date
+- `#recordID` span → reference
+- The "Citation:" paragraph, split on the title, → authors
+- `si_public_file_download.cfm` links → file URLs
+
+EPA also detects a "DATA/SOFTWARE" section and follows off-site dataset links
+(excluding `epa.gov`) to record dataset references via a data.gov detail parse.
+
+`extra` does **not** record the search term or any affiliation evidence.
+
+## Notes
+
+Standard pipeline; see [[Pipeline]].
