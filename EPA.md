@@ -51,10 +51,18 @@ Dublin Core meta tags plus page body:
 - The "Citation:" paragraph, split on the title, → authors
 - `si_public_file_download.cfm` links → file URLs
 
-EPA also detects a "DATA/SOFTWARE" section and follows off-site dataset links
-(excluding `epa.gov`) to record dataset references via a data.gov detail parse.
+### Datasets
 
-`extra` does **not** record the search term or any affiliation evidence.
+EPA is the only spider that follows links off-site. When the record page
+contains a "DATA/SOFTWARE" section, it extracts non-`epa.gov` links and visits
+each one. If the destination is on `data.gov`, it collects the "Download"
+buttons from the resource list and records them as `file_reference_urls` —
+`(source_url, file_url)` pairs that become `articlefilereference` rows rather
+than downloaded files. Multiple dataset links are walked one at a time,
+carrying the part-built item through `meta`.
+
+`extra` is **empty** for EPA rows, and the search term is **not** recorded —
+see [[Spider Reference]].
 
 ## Notes
 

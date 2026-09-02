@@ -41,6 +41,12 @@ of Open Access Journals by DOI.
 Queries `doi:<doi>` against `https://doaj.org/api/articles` and stores the
 returned `bibjson` as evidence. Skips articles that already have OA evidence.
 
+## Full text, terms and affiliation: not applicable
+
+Neither spider searches. Both look articles up by an exact DOI taken from our
+own database, so there are no search terms, no full-text matching and no
+affiliation decision — that was settled when the article was collected.
+
 ## Shared behavior
 
 Both extend `BaseOAEvidenceSpider` (`src/open_ire/spiders/oa_evidence.py`),

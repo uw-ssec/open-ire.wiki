@@ -14,16 +14,16 @@ and the tracing procedure.
 
 ## At a glance
 
-| Spider | Transport | Query scoped to affiliation? | Full-text search? | Affiliation filter |
-| --- | --- | --- | --- | --- |
-| [[OSTI]] | JSON API | No — site-wide `q` | **Yes** (verified) | Per record, on metadata |
-| [[PMC]] | JSON API (E-utilities) | **Yes** — `[Affiliation]` (verified) | No (field-scoped) | Query-side |
-| [[OpenAlex]] | JSON API | **Yes** — institution ID | No | Query-side + per-author |
-| [[Web of Science]] | JSON API | **Yes** — `OG=` | No (_unverified_) | Query-side |
-| [[ERIC]] | **HTML scrape** | No — site `q` | Site: _unverified_ | **None** |
-| [[EPA]] | HTML scrape | No — `searchall` | _unverified_ | **None** |
-| [[NOAA]] | HTML scrape (Playwright) | No — `terms` | _unverified_ | **None** |
-| [[CDC Stacks]] | HTML scrape (Playwright) | No — `terms` | _unverified_ | **None** |
+| Spider | Transport | Query scoped to affiliation? | Full-text search? | Affiliation filter | Records its query? |
+| --- | --- | --- | --- | --- | --- |
+| [[OSTI]] | JSON API | No — site-wide `q` | **Yes** (verified) | Per record, on metadata | `search_term` |
+| [[PMC]] | JSON API (E-utilities) | **Yes** — `[Affiliation]` (verified) | No (field-scoped) | Query-side | **no** |
+| [[OpenAlex]] | JSON API | **Yes** — institution ID | No | Query-side + per-author | `searched_author` |
+| [[Web of Science]] | JSON API | **Yes** — `OG=` | No (_unverified_) | Query-side | `searched_author` |
+| [[ERIC]] | **HTML scrape** | No — site `q` | Site: _unverified_ | **None** | in `url` |
+| [[EPA]] | HTML scrape | No — `searchall` | _unverified_ | **None** | **no** |
+| [[NOAA]] | HTML scrape (Playwright) | No — `terms` | _unverified_ | **None** | **no** |
+| [[CDC Stacks]] | HTML scrape (Playwright) | No — `terms` | _unverified_ | **None** | **no** |
 
 Three spiders do not discover articles and so have no affiliation logic:
 [[Datamart]] supplies UW author names, [[OA Evidence]] enriches articles we
@@ -92,29 +92,65 @@ Override per run with `-a terms="..."`.
 
 Given a row in the `article` table:
 
-1. **`repository`** names the spider (`osti`, `eric`, `noaa`, …). Open that
-   spider's page for how it queries and what it extracts.
-2. **`reference`** is the source's own identifier — the OSTI ID, ERIC number,
-   PMCID, NOAA/CDC view ID. `url` is the page it came from.
-3. **`extra`** holds whatever the spider preserved. For OSTI this includes
-   `search_term` (which term found it) and `affiliation_evidence` (which
-   institution strings justified keeping it, split into `work` and `author`).
-   **Other spiders do not record either yet** — see the gaps below.
-4. **`created_at` / `updated_at`** bound the crawl that produced it.
-5. **`articlefile` / `articlefilereference`** link to the stored PDF, and
-   `articleoaevidence` to any open-access evidence gathered later by
-   [[OA Evidence]].
+**1. `repository`** names the spider (`osti`, `eric`, `noaa`, …). Open that
+spider's page for how it queries and what it extracts.
 
-If `extra` has no `search_term`, re-run the source's search by hand with each
-of the terms above to work out which one matched — and note that for
-full-text-searching sources the phrase may not appear in the metadata at all.
+**2. `reference`** is the source's own identifier — the OSTI ID, ERIC number,
+PMCID, WoS UID, OpenAlex ID, NOAA/CDC view ID. `url` is the page it came from.
+Together `(repository, reference)` is unique, and is the key a re-crawl updates.
+
+**3. `extra`** holds what the spider preserved. The tracing fields differ by
+spider:
+
+| Spider | Query recorded as | Affiliation evidence |
+| --- | --- | --- |
+| OSTI | `extra["search_term"]` | `extra["affiliation_evidence"]` — `{work, author}` |
+| OpenAlex | `extra["searched_author"]` | none stored (matched by institution ID) |
+| Web of Science | `extra["searched_author"]` | none stored (matched by `OG=`) |
+| ERIC | **accidentally**, in `url` — the search URL carries `q=` | none |
+| PMC, EPA, NOAA, CDC Stacks | **not recorded** | none |
+
+**4. `extra["duplicate_sources"]`** — added by `DOIDuplicatesPipeline` when the
+same DOI was found in another repository. The article that arrived **first**
+survives; each later duplicate is dropped and appended here:
+
+```json
+"duplicate_sources": [
+  {"repository": "osti", "reference": "1249268",
+   "title": "Evidence-based evaluation of the cumulative effects of ...",
+   "publication_date": "2016-03-18"}
+]
+```
+
+So a NOAA row can carry proof that OSTI held the same paper. Fields that
+differ from the surviving row (title, publication date, type) are recorded too.
+**Check this before concluding a spider never found an article** — it may have
+found it and been de-duplicated away.
+
+**5. `created_at` / `updated_at`** bound the crawl that produced the row.
+
+**6. Related tables**, all keyed on `article_id`:
+
+| Table | Holds |
+| --- | --- |
+| `articlefile` | downloaded files — `url`, `path`, `store_url` (SharePoint), `checksum`, `size`, `extension` |
+| `articlefilereference` | files referenced but not downloaded — `source_url` plus `url` |
+| `authorship` | article ↔ author links, with `author_order` |
+| `authoridentifier` | per-author ORCID / OpenAlex ID / email, by `authority` |
+| `articleoaevidence` | open-access evidence — `kind`, `source`, `supports_oa`, raw `data` |
+
+If `extra` records no query, re-run the source's search by hand with each term
+below to work out which one matched — and remember that for a full-text-searching
+source such as OSTI the phrase may not appear in the metadata at all.
 
 ## Known gaps
 
 - **Only OSTI filters on affiliation.** ERIC, EPA, NOAA and CDC Stacks collect
   whatever their search returns.
-- **Only OSTI records its search term.** ERIC does it accidentally: its `url`
-  is the search URL with the query embedded.
+- **Half the spiders record no query provenance.** OSTI, OpenAlex and Web of
+  Science do; ERIC does accidentally through its `url`; PMC, EPA, NOAA and CDC
+  Stacks record nothing, so the term that found an article is unrecoverable
+  from our data.
 - **NOAA and CDC Stacks capture no affiliation metadata at all.** Their stored
   `extra` holds only `citation_text`, `keywords`, `publisher`, `volume`,
   `language`. `GSearchSpider` reads Highwire `citation_*` meta tags but not

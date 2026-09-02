@@ -67,12 +67,31 @@ This has not been measured.
 
 ## What we extract
 
-From `esummary`: `title`, `sortdate`/`epubdate`/`pubdate` → publication date,
-`source` → journal, `authors`, `uid` → `reference` (PMCID), and
-`https://pmc.ncbi.nlm.nih.gov/articles/<PMCID>/` → url. The PDF URL comes from
-the S3 listing, matching `PMC<id>.<version>/PMC<id>.<version>.pdf`.
+From `esummary`:
 
-`extra` does **not** record the search term or any affiliation evidence.
+| Item field | Source |
+| --- | --- |
+| `title` | `title` |
+| `authors` | `authors`, **personal names only** |
+| `doi` | `articleids` entry with `idtype == "doi"` |
+| `publication_date` | first of `sortdate`, `epubdate`, `pubdate`, `printpubdate` |
+| `reference` | PMCID, from `articleids` |
+| `url` | `https://pmc.ncbi.nlm.nih.gov/articles/<PMCID>/` |
+| `file_urls` | the S3 listing, matching `PMC<id>.<version>/PMC<id>.<version>.pdf` |
+
+**No ISSN and no abstract are captured** — `esummary` is not queried for them.
+
+`extra` holds `journal_name` (`fulljournalname`, falling back to `source`),
+`volume`, `issue`, `pages`, `pmid`, and `collective_authors`.
+
+**Organizational authors are separated out.** Entries with
+`authtype == "CollectiveName"` are excluded from `authors`, because
+`ParsedAuthor` (backed by `HumanName`) mangles consortium names into bogus
+person rows. They are preserved in `extra["collective_authors"]` instead.
+Modelling them properly is issue #125.
+
+`extra` does **not** record the search term, so the term that found a PMC
+article is unrecoverable from our data — see [[Spider Reference]].
 
 ## Notes
 

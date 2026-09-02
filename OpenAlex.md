@@ -71,8 +71,21 @@ UW string would wrongly delete every correctly-identified OpenAlex row.
 
 ## What we extract
 
-Work metadata from the OpenAlex work object, plus `AuthorItem`s carrying
-identifiers (OpenAlex ID, ORCID) that `AuthorIdentifierPipeline` stores.
+| Item field | Source |
+| --- | --- |
+| `title`, `authors`, `doi` | the work object |
+| `publication_date` | `publication_date` |
+| `reference` | the OpenAlex work ID |
+| `type` | `type`, normalized to `ArticleType` |
+| `url` | `doi`, else `primary_location.landing_page_url`, else the work ID |
+
+`extra` holds `journal_name`, `is_open_access`, `oa_status`, `openalex.type`,
+and — importantly for tracing — **`searched_author`**, the UW author whose
+search produced this article. Verified present on all OpenAlex rows in the
+2026-06-16 database.
+
+Also emits `AuthorItem`s carrying identifiers (OpenAlex ID, ORCID) that
+`AuthorIdentifierPipeline` stores.
 
 ## Notes
 

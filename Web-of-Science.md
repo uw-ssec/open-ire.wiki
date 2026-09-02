@@ -54,12 +54,13 @@ source does the disambiguation.
 
 ## What we extract
 
-Title, authors, DOI, ISSN/eISSN, publication date (month and season formats
-both handled), and the WoS UID as `reference`. Document types map through
-`TYPE_MAP` to `ArticleType.SCHOLARLY_ARTICLE` or `OTHER`.
+Title, authors, DOI, publication date (month and season formats both handled),
+and the WoS UID as `reference`. Document types map through `TYPE_MAP` to
+`ArticleType.SCHOLARLY_ARTICLE` or `OTHER`; `url` is built from the DOI, or the
+UID when there is none.
 
-`extra` does not record the query, though it is reconstructible from the author
-name plus the settings above.
+`extra` holds `journal_name`, `wos.type`, and — importantly for tracing —
+**`searched_author`**, the UW author whose search produced this article.
 
 ## Notes
 

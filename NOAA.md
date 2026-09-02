@@ -59,17 +59,31 @@ any UW string anywhere in their stored metadata.
 
 ## What we extract
 
-Highwire meta tags: `citation_title`, `citation_author`,
-`citation_publication_date`, `citation_issn`, `citation_pdf_url`,
-`citation_volume`, `citation_publisher`, `citation_journal_title`,
-`citation_conference`, `citation_language`, `citation_keywords`. Falls back to
-the `bookDetails-row` definition list for journal title.
+All from Highwire Press `citation_*` meta tags in the page head:
 
-`reference` is the trailing path segment of `/view/noaa/<id>`.
+| Item field | Meta tag |
+| --- | --- |
+| `title` | `citation_title` |
+| `abstract` | `citation_abstract` |
+| `authors` | `citation_author` (repeated) |
+| `doi` | `citation_doi` |
+| `issn` | `citation_issn` |
+| `publication_date` | `citation_publication_date` |
+| `file_urls` | `citation_pdf_url` |
+| `url` | the detail page URL |
+| `reference` | trailing path segment of `/view/noaa/<id>` |
 
-NOAA additionally captures `citation_text` from the `Genericpreview` textarea.
+`extra` gets `volume`, `publisher`, `journal_title`, `conference`, `language`,
+`keywords`. When `citation_journal_title` is absent it falls back to the
+`bookDetails-row` definition list, trying the labels "Journal Title", "Journal
+Article", then "Source".
 
-`extra` does **not** record the search term.
+NOAA additionally captures `citation_text` from the `Genericpreview` textarea —
+a full citation block that often contains author names and journal details not
+otherwise parsed.
+
+`extra` does **not** record the search term, so the term that found a NOAA
+article is unrecoverable from our data — see [[Spider Reference]].
 
 ## Notes
 

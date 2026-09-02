@@ -10,6 +10,9 @@ or file has disappeared. `src/open_ire/spiders/unavailable_articles.py`.
 pixi run resume unavailable_articles
 ```
 
+**Full text, terms and affiliation: not applicable.** It re-requests URLs
+already stored in our database; nothing is searched and nothing is judged.
+
 ## What it does
 
 Reads article metadata URLs and downloaded-file URLs from the database,

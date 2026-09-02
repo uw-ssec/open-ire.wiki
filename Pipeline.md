@@ -54,9 +54,30 @@ decoding so `doi` holds the bare identifier. The full URL stays in `url`.
 
 **20. `DOIDuplicatesPipeline`** — drops an article whose DOI is already held
 under a *different* `(repository, reference)`, so the same paper found in two
-repositories is stored once. It deliberately does **not** drop an article that
-matches itself — that bug (#113) previously blocked re-crawls from repairing
-missing PDFs.
+repositories is stored once. **The article seen first survives.**
+
+Crucially, the duplicate is not discarded silently: before dropping it, the
+pipeline appends a record to the survivor's `extra["duplicate_sources"]`.
+
+```json
+"duplicate_sources": [
+  {"repository": "osti", "reference": "1249268",
+   "title": "Evidence-based evaluation of the cumulative effects of ...",
+   "publication_date": "2016-03-18"}
+]
+```
+
+Any field that differs from the surviving row — title, publication date, type —
+is included, so the divergence between the two sources is preserved. This is
+the only record that a second spider ever found the article, and it matters
+when tracing: a NOAA row may carry proof that OSTI held the same paper.
+
+One consequence worth knowing: because de-duplication is first-come and does
+not consider affiliation, an unfiltered row from a spider with no affiliation
+check can survive over an OSTI duplicate that *was* verified as UW.
+
+It deliberately does **not** drop an article that matches itself — that bug
+(#113) previously blocked re-crawls from repairing missing PDFs.
 
 **100. `LocalFilePipeline`** — extends Scrapy's `FilesPipeline`, downloading
 each `file_urls` entry into `FILES_STORE` under a per-repository subdirectory.
@@ -103,5 +124,17 @@ Spiders can override any of this via `custom_settings`:
 
 `authors` is an encoded string of names. **Affiliations are not stored per
 author** — the `authoraffiliation` table exists but nothing populates it. OSTI
-keeps affiliation evidence in `article.extra` instead. See
-[[Spider Reference]] for how to trace a stored row back to its origin.
+keeps affiliation evidence in `article.extra` instead.
+
+Related tables, all keyed on `article_id`:
+
+| Table | Written by | Holds |
+| --- | --- | --- |
+| `articlefile` | `LocalFilePipeline` → `SQLModelPipeline` | `url`, `path`, `store_url`, `checksum`, `size`, `extension` |
+| `articlefilereference` | `FileReferencePipeline` | `source_url`, `url`, `size`, `extension` |
+| `authorship` | `AuthorshipPipeline` | article ↔ author, with `author_order` |
+| `authoridentifier` | `AuthorIdentifierPipeline` | `authority` (orcid, openalex, email) + `identifier` |
+| `articleoaevidence` | [[OA Evidence]] spiders | `kind`, `source`, `supports_oa`, raw `data` |
+
+See [[Spider Reference]] for the full procedure for tracing a stored row back
+to its origin.

@@ -28,6 +28,10 @@ WHERE e.current_faculty_ind = 'Y'
 No search terms are involved. Rows lacking a first name, last name, or NetID
 are skipped.
 
+**Full text and phrases: not applicable.** This is a direct SQL query against a
+known schema, not a search engine — there is no relevance ranking, no indexing
+and no phrase handling to reason about.
+
 ## How affiliation is determined
 
 **This spider *is* the affiliation authority.** It does not infer anything —

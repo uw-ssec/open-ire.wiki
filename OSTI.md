@@ -26,7 +26,7 @@ Terms come from `OPEN_IRE_SEARCH_TERMS` (see [[Spider Reference]]).
 Pagination continues while a full page comes back — counted on **records
 returned**, not records kept, so filtering cannot truncate a crawl early.
 
-## Full-text search: yes, and this is the central problem
+## Full text and phrases: the central problem
 
 **`q` is site-wide.** It searches title, abstract, authors, organizations
 **and the indexed full text of the PDF**. A hit therefore proves only that the
@@ -124,9 +124,19 @@ slipping past the exclusion list and is now handled explicitly.
 
 ## What we extract
 
-`title`, `description` → abstract, `authors` (affiliation and ORCID stripped
-from names), `doi`, `journal_issn`, `publication_date`, `osti_id` → reference,
-`links[rel=fulltext]` → file URLs, `links[rel=citation]` → url.
+| Item field | Source |
+| --- | --- |
+| `title` | `title` |
+| `abstract` | `description` |
+| `authors` | `authors`, with the bracketed affiliation and `(ORCID:…)` suffix stripped |
+| `doi` | `doi`, with the `https://doi.org/` prefix removed |
+| `issn` | `journal_issn`, with a leading `ISSN` label removed |
+| `publication_date` | `publication_date` |
+| `reference` | `osti_id` |
+| `file_urls` | `links[rel=fulltext]` |
+| `url` | `links[rel=citation]`, else `https://www.osti.gov/biblio/<osti_id>` |
+
+`type` is not set by this spider.
 
 `extra` keeps `journal_name`, `journal_volume`, `journal_issue`, `publisher`,
 `product_type`, `subjects`, `sponsor_orgs`, `research_orgs`,

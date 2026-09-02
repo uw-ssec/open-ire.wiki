@@ -33,7 +33,7 @@ detail page returns **403**.
 Stacks rows contains only:
 
 ```
-keywords, language, volume
+keywords, language, volume, publisher
 ```
 
 See [[NOAA]] for the full explanation — the two spiders share
@@ -44,8 +44,9 @@ contain any UW string anywhere in their stored metadata.
 
 ## What we extract
 
-Same Highwire `citation_*` meta tags as [[NOAA]], minus NOAA's `citation_text`
-override. `reference` is the trailing path segment of `/view/cdc/<id>`.
+Exactly the same Highwire `citation_*` meta tags as [[NOAA]] — see that page
+for the full table — minus NOAA's `citation_text` override. `reference` is the
+trailing path segment of `/view/cdc/<id>`.
 
 `extra` does **not** record the search term.
 
