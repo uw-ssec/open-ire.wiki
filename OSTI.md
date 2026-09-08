@@ -62,22 +62,30 @@ The only query that reaches that text is the broad `q`, because `q` searches
 **every field at once** — and the PDF full text comes along with it. We cannot
 subscribe to just the author field.
 
-**The cost of not doing this is large.** Measured across 1,000 live records,
-of the 346 genuine UW articles:
+**The cost of not doing this is large.** Sampling 1,100 records spread evenly
+across the whole result set (2026-09-07), of the 294 that carry a UW
+affiliation:
 
-| Where UW was named | Articles | Share |
+| Where UW was named | Articles | Share of kept |
 | --- | --- | --- |
-| Only on an author | **190** | **55%** |
-| On both work and author | 122 | 35% |
-| Only on the work | 34 | 10% |
+| Only on an author | **146** | **50%** |
+| On both work and author | 117 | 40% |
+| Only on the work | 31 | 11% |
 
-A `research_org:`-only query would silently drop the 190 — more than half of
-our real results, invisibly, with no error to notice.
+A `research_org:`-only query sees only the bottom two rows. It would silently
+drop about **half** of our real results, with no error to notice.
+
+The author-only share moves with the sample — 50% here, 55% and 65% in two
+earlier runs — but it is consistently the **largest** category, and work-only
+is consistently the smallest at around a tenth. The conclusion is stable even
+though the exact figure is not.
 
 **So the design is: broad query for reach, per-record filter for precision.**
 We take everything the scoped query would have given us, plus the
 author-affiliated half it cannot see, and discard the full-text noise
-ourselves. About 65% of what the query returns is dropped, before any download.
+ourselves. Roughly three-quarters of what the query returns is dropped, before
+any download — though see [the depth gradient](#the-drop-rate-depends-entirely-on-how-deep-you-look),
+because that share swings from 0% on the first page to 100% deep in the tail.
 
 If OSTI ever indexes affiliation under `author:`, this spider should switch to
 a scoped query and drop the filter.
@@ -160,8 +168,8 @@ authors[0]     Lipton, Mary [Environmental Molecular Sciences Laboratory]
 evidence       {"work": [], "author": ["University of Washington"]}
 ```
 
-It survives only because one of its 28 authors is UW-affiliated. **This is
-precisely the record a `research_org:` query would have discarded.**
+It has 28 authors, **7 of them UW-affiliated**, but nothing at the work level.
+**This is precisely the record a `research_org:` query would have discarded.**
 
 **Dropped — 2282471**, *"Transactive Campus Energy Systems"*
 
@@ -174,8 +182,8 @@ evidence       {"work": [], "author": []}
 A PNNL paper with PNNL authors. It appeared only because the phrase sits
 somewhere in the PDF, and is discarded before anything is downloaded.
 
-(That page was unusually dense at 94% kept; the average over 1,000 records is
-about 35%.)
+(That page sat early in the results, where UW density is highest — see the
+depth gradient below. Across an evenly-spread sample the kept rate is ~27%.)
 
 **Fields treated as affiliation** (`OstiSpider.WORK_AFFILIATION_FIELDS`, plus
 author brackets):
@@ -211,9 +219,36 @@ so one collaborator's city cannot disqualify another's match.
 
 ## Results
 
-On 1,000 live records for `"university of washington"`: **346 kept (34.6%)**,
-654 dropped. Zero kept without recorded evidence; zero dropped records carrying
-UW in any affiliation-bearing field.
+Sampling 1,100 records spread evenly across the full result set: **294 kept
+(26.7%)**, 806 dropped. Zero kept without recorded evidence; zero dropped
+records carrying UW in any affiliation-bearing field.
+
+### The drop rate depends entirely on how deep you look
+
+OSTI returns results by relevance, so a single figure is misleading. Measured
+per page (2026-09-07):
+
+| Page | Kept |
+| --- | --- |
+| 1 | **100%** |
+| 25 | 59% |
+| 50 | 44% |
+| 75 | 34% |
+| 100 | 29% |
+| 125 | 16% |
+| 150 | 8% |
+| 175 | 2% |
+| 200 | 1% |
+| 225 | 0% |
+
+The first page is entirely UW; past page ~175 almost nothing is. **Any quoted
+drop rate is a property of the sample, not of the corpus** — an early-pages
+sample gives ~50% kept, an evenly-spread one ~27%. Quote the sampling method
+alongside any such number, and re-measure rather than reusing these.
+
+This gradient is also why the spider must page through everything: the deep
+pages are mostly noise, but they still contain real UW articles (page 240 held
+one).
 
 Known limits, measured on the 23,258-row corpus:
 

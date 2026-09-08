@@ -150,9 +150,10 @@ Because it is the only way to reach author affiliations. OSTI stores an
 affiliation on each author but does not index it — `author:"university of
 washington"` returns **0**. The broad `q` searches every field at once, so it
 finds those author strings, and sweeps in the PDF full text as a side effect.
-Of 346 genuine UW articles in a 1,000-record sample, **190 (55%) named UW only
-on an author** and would be invisible to a `research_org:` query. We take the
-noise and filter it out ourselves. Full detail on [[OSTI]].
+Of the 294 genuine UW articles in an evenly-spread 1,100-record sample, **about
+half named UW only on an author** and would be invisible to a `research_org:`
+query. We take the noise and filter it out ourselves. Full detail on [[OSTI]],
+including why any single drop-rate figure is misleading.
 
 **If we pull everything, how do we then drop the full-text-only matches — do we
 re-fetch each record?**

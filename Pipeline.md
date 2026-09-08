@@ -122,7 +122,7 @@ reading fields that only that source has — OSTI's `contributing_org` and
 bracketed author strings mean nothing to NOAA. A shared pipeline stage would
 need per-source knowledge anyway, so the logic belongs with the source.
 
-**Cost.** OSTI drops about 65% of what it retrieves. Filtering in the spider
+**Cost.** OSTI drops roughly three-quarters of what it retrieves. Filtering in the spider
 means those records never reach `LocalFilePipeline` or `SharePointPipeline`, so
 we never download or upload the PDFs. A pipeline stage at position 1 would
 achieve the same, but only if it ran before the file stages — and it would
