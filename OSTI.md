@@ -72,8 +72,10 @@ affiliation:
 | On both work and author | 117 | 40% |
 | Only on the work | 31 | 11% |
 
-A `research_org:`-only query sees only the bottom two rows. It would silently
-drop about **half** of our real results, with no error to notice.
+A `research_org:`-only query reaches at most the bottom two rows — and in fact
+fewer, since "work" also covers `sponsor_orgs`, `contributing_org` and
+`assignee`, which that query does not search. It would silently drop about
+**half** of our real results, with no error to notice.
 
 The author-only share moves with the sample — 50% here, 55% and 65% in two
 earlier runs — but it is consistently the **largest** category, and work-only
@@ -85,7 +87,8 @@ We take everything the scoped query would have given us, plus the
 author-affiliated half it cannot see, and discard the full-text noise
 ourselves. Roughly three-quarters of what the query returns is dropped, before
 any download — though see [the depth gradient](#the-drop-rate-depends-entirely-on-how-deep-you-look),
-because that share swings from 0% on the first page to 100% deep in the tail.
+because the dropped share swings from 0% on the first page to ~100% deep in the
+tail.
 
 If OSTI ever indexes affiliation under `author:`, this spider should switch to
 a scoped query and drop the filter.
@@ -156,35 +159,6 @@ Empty on both sides → dropped. Because this happens in the spider, **ahead of
 the whole pipeline**, a rejected record never reaches `LocalFilePipeline` or
 `SharePointPipeline`: we pay for the extra metadata, never for the PDF.
 
-### A worked page
-
-One live page of 100 records, kept 94, dropped 6. Two of them:
-
-**Kept — 3642246**, *"Data for EMSL Project 60202"*
-
-```
-research_orgs  ['EMSL']                      ← no UW at the work level
-authors[0]     Lipton, Mary [Environmental Molecular Sciences Laboratory]
-evidence       {"work": [], "author": ["University of Washington"]}
-```
-
-It has 28 authors, **7 of them UW-affiliated**, but nothing at the work level.
-**This is precisely the record a `research_org:` query would have discarded.**
-
-**Dropped — 2282471**, *"Transactive Campus Energy Systems"*
-
-```
-research_orgs  ['Pacific Northwest National Laboratory (PNNL), Richland, WA']
-authors[0]     Katipamula, Srinivas [Pacific Northwest National Laboratory ...]
-evidence       {"work": [], "author": []}
-```
-
-A PNNL paper with PNNL authors. It appeared only because the phrase sits
-somewhere in the PDF, and is discarded before anything is downloaded.
-
-(That page sat early in the results, where UW density is highest — see the
-depth gradient below. Across an evenly-spread sample the kept rate is ~27%.)
-
 **Fields treated as affiliation** (`OstiSpider.WORK_AFFILIATION_FIELDS`, plus
 author brackets):
 
@@ -217,6 +191,35 @@ Plain lowercase substrings, not regexes, so they can be edited without reading
 the code. Fields packing several institutions with semicolons are split first,
 so one collaborator's city cannot disqualify another's match.
 
+### A worked page
+
+One live page of 100 records, kept 94, dropped 6. Two of them:
+
+**Kept — 3642246**, *"Data for EMSL Project 60202"*
+
+```
+research_orgs  ['EMSL']                      ← no UW at the work level
+authors[0]     Lipton, Mary [Environmental Molecular Sciences Laboratory]
+evidence       {"work": [], "author": ["University of Washington"]}
+```
+
+It has 28 authors, **7 of them UW-affiliated**, but nothing at the work level.
+**This is precisely the record a `research_org:` query would have discarded.**
+
+**Dropped — 2282471**, *"Transactive Campus Energy Systems"*
+
+```
+research_orgs  ['Pacific Northwest National Laboratory (PNNL), Richland, WA']
+authors[0]     Katipamula, Srinivas [Pacific Northwest National Laboratory ...]
+evidence       {"work": [], "author": []}
+```
+
+A PNNL paper with PNNL authors. It appeared only because the phrase sits
+somewhere in the PDF, and is discarded before anything is downloaded.
+
+(That page sat early in the results, where UW density is highest — see the
+depth gradient below. Across an evenly-spread sample the kept rate is ~27%.)
+
 ## Results
 
 Sampling 1,100 records spread evenly across the full result set: **294 kept
@@ -240,6 +243,7 @@ per page (2026-09-07):
 | 175 | 2% |
 | 200 | 1% |
 | 225 | 0% |
+| 240 | 1% |
 
 The first page is entirely UW; past page ~175 almost nothing is. **Any quoted
 drop rate is a property of the sample, not of the corpus** — an early-pages
@@ -252,9 +256,9 @@ one).
 
 Known limits, measured on the 23,258-row corpus:
 
-- 5 institution strings (0.02%) are ambiguous — two `"Washington University
-  (US)"` with no city, two the historical `"Washington Univ., Richland …
-  Joint Center for Graduate Study"`.
+- 4 occurrences (2 distinct strings) remain genuinely ambiguous: two
+  `"Washington University (US)"` with no city, and two of the historical
+  `"Washington Univ., Richland … Joint Center for Graduate Study"`.
 - 12 rows (0.1%) carry no organization metadata at all.
 - An article whose only UW connection is in the PDF body is dropped by design.
 
@@ -289,7 +293,9 @@ extra["affiliation_evidence"] = {
 }
 ```
 
-**OSTI is currently the only spider that records either.**
+OSTI is the only spider that records **affiliation evidence**. It is not the
+only one that records its query: [[OpenAlex]] and [[Web of Science]] both store
+`extra["searched_author"]`, and [[ERIC]] carries its query in `url`.
 
 ## Crawl behavior
 
