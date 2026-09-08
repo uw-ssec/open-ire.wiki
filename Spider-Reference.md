@@ -154,6 +154,15 @@ Of 346 genuine UW articles in a 1,000-record sample, **190 (55%) named UW only
 on an author** and would be invisible to a `research_org:` query. We take the
 noise and filter it out ourselves. Full detail on [[OSTI]].
 
+**If we pull everything, how do we then drop the full-text-only matches — do we
+re-fetch each record?**
+No. OSTI's search endpoint returns **complete records**, not just IDs, so the
+response that carries the noise also carries the affiliation fields needed to
+judge it. The check reads what we already have and costs no extra request. It
+runs in the spider before the item is yielded, so rejected records never reach
+the download or upload stages — we pay for the extra metadata, never for the
+PDFs. See [[OSTI]] for the code path and a worked example.
+
 **Then why doesn't PMC need that?**
 Because NCBI indexes affiliation and lets us query it — `[Affiliation]`. Same
 data, different API capability. See [[PMC]].

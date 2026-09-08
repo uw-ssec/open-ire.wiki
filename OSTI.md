@@ -113,9 +113,69 @@ the counts and for why it cannot replace the broad query.
 ## How affiliation is determined
 
 Because the query cannot be scoped without losing recall, **each record is
-checked after retrieval** and dropped if it has no UW affiliation. This happens
-in `parse()` before the item is yielded, so a rejected record costs no PDF
-download and no SharePoint upload.
+checked after retrieval** and dropped if it has no UW affiliation.
+
+### The check costs nothing extra
+
+The natural worry is that re-checking means fetching each record again. It does
+not. **OSTI's search endpoint returns complete records, not just IDs**, so the
+same response that carries the full-text noise also carries the structured
+fields needed to judge it. No second request, no lookup — we already have the
+answer in hand.
+
+### How it runs
+
+In `parse()`, before an item is yielded:
+
+```python
+for record in records:
+    evidence = self._affiliation_evidence(record)
+    if not any(evidence.values()):
+        continue                      # dropped here; never becomes an item
+    yield self._parse_record(record, search_term, evidence)
+```
+
+`_affiliation_evidence()` collects institution strings from two places, splits
+each on semicolons, and tests every one against
+`_is_our_institution()`:
+
+```
+work    research_orgs, sponsor_orgs, contributing_org, assignee
+author  the text bracketed into each author string
+```
+
+Empty on both sides → dropped. Because this happens in the spider, **ahead of
+the whole pipeline**, a rejected record never reaches `LocalFilePipeline` or
+`SharePointPipeline`: we pay for the extra metadata, never for the PDF.
+
+### A worked page
+
+One live page of 100 records, kept 94, dropped 6. Two of them:
+
+**Kept — 3642246**, *"Data for EMSL Project 60202"*
+
+```
+research_orgs  ['EMSL']                      ← no UW at the work level
+authors[0]     Lipton, Mary [Environmental Molecular Sciences Laboratory]
+evidence       {"work": [], "author": ["University of Washington"]}
+```
+
+It survives only because one of its 28 authors is UW-affiliated. **This is
+precisely the record a `research_org:` query would have discarded.**
+
+**Dropped — 2282471**, *"Transactive Campus Energy Systems"*
+
+```
+research_orgs  ['Pacific Northwest National Laboratory (PNNL), Richland, WA']
+authors[0]     Katipamula, Srinivas [Pacific Northwest National Laboratory ...]
+evidence       {"work": [], "author": []}
+```
+
+A PNNL paper with PNNL authors. It appeared only because the phrase sits
+somewhere in the PDF, and is discarded before anything is downloaded.
+
+(That page was unusually dense at 94% kept; the average over 1,000 records is
+about 35%.)
 
 **Fields treated as affiliation** (`OstiSpider.WORK_AFFILIATION_FIELDS`, plus
 author brackets):
