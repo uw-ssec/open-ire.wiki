@@ -26,6 +26,62 @@ Terms come from `OPEN_IRE_SEARCH_TERMS` (see [[Spider Reference]]).
 Pagination continues while a full page comes back — counted on **records
 returned**, not records kept, so filtering cannot truncate a crawl early.
 
+## Why not just ask the API for UW articles?
+
+The most common question about this spider, and a fair one — OSTI's API does
+support structured querying, and using it would be simpler and cheaper.
+
+**We do use it where it works.** `research_org:` is a real, scoped field
+(counts measured 2026-09-07, with `has_fulltext=true`):
+
+```
+research_org:"university of washington"                            →    545
+research_org:(("university of washington" OR "univ. of washington"
+               OR "washington univ") AND seattle)                  →  1,900
+```
+
+The second form is broader because OSTI spells the same institution several
+ways; `AND seattle` is what keeps Washington University in St. Louis out.
+
+**The gap is author affiliations.** OSTI records an affiliation against each
+author, inside the author string:
+
+```
+"Shayit, Agam [University of Washington, Seattle, WA (United States)]"
+```
+
+but its `author:` index contains **names only**. The affiliation text is not
+indexed:
+
+```
+author:"university of washington"   →  0 records
+```
+
+So there is no structured query that asks for *"articles with a UW author."*
+The only query that reaches that text is the broad `q`, because `q` searches
+**every field at once** — and the PDF full text comes along with it. We cannot
+subscribe to just the author field.
+
+**The cost of not doing this is large.** Measured across 1,000 live records,
+of the 346 genuine UW articles:
+
+| Where UW was named | Articles | Share |
+| --- | --- | --- |
+| Only on an author | **190** | **55%** |
+| On both work and author | 122 | 35% |
+| Only on the work | 34 | 10% |
+
+A `research_org:`-only query would silently drop the 190 — more than half of
+our real results, invisibly, with no error to notice.
+
+**So the design is: broad query for reach, per-record filter for precision.**
+We take everything the scoped query would have given us, plus the
+author-affiliated half it cannot see, and discard the full-text noise
+ourselves. About 65% of what the query returns is dropped, before any download.
+
+If OSTI ever indexes affiliation under `author:`, this spider should switch to
+a scoped query and drop the filter.
+
 ## Full text and phrases: the central problem
 
 **`q` is site-wide.** It searches title, abstract, authors, organizations
@@ -41,16 +97,18 @@ Verified on record [10158090](https://www.osti.gov/biblio/10158090):
 
 The phrase appears nowhere in that record's metadata or on its biblio page.
 
-**Phrases are quoted but stopwords are dropped.** `q="washington of
-university"` returns 8,553 hits — "of" is not indexed, so
+**Phrases are quoted but stopwords are dropped.** Reversing the phrase should
+return nothing; instead `q="washington of university"` returns **8,584** hits
+against 24,109 for the correct order (2026-09-07). "of" is not indexed, so
 `"university of washington"` effectively matches the phrase *university
-washington*. That also lets "Washington University" (St. Louis) through.
+washington* — which also lets "Washington University" (St. Louis) through, and
+is one reason the per-record check needs an exclusion list.
 
-**Field scoping exists** and is useful for cross-checking:
-`research_org:("university of washington" AND seattle)` returns ~1,895.
-But `author:` does **not** index affiliation text —
-`author:"university of washington"` returns **0** — which is why we cannot
-simply scope the query (see below).
+Contrast [[PMC]], where the reversed phrase returns **0**: a true phrase match.
+
+**Field scoping exists** and is useful for cross-checking — see
+[Why not just ask the API](#why-not-just-ask-the-api-for-uw-articles) above for
+the counts and for why it cannot replace the broad query.
 
 ## How affiliation is determined
 
@@ -90,20 +148,6 @@ against two settings lists:
 Plain lowercase substrings, not regexes, so they can be edited without reading
 the code. Fields packing several institutions with semicolons are split first,
 so one collaborator's city cannot disqualify another's match.
-
-### Why not just scope the query?
-
-Because affiliation lives on the **author** more often than on the work, and
-OSTI's `author:` index does not cover affiliation text. Measured across 1,000
-live records (346 kept):
-
-| Evidence | Kept | Share |
-| --- | --- | --- |
-| author only | 190 | 55% |
-| both | 122 | 35% |
-| work only | 34 | 10% |
-
-A `research_org:`-scoped query would silently lose more than half.
 
 ## Results
 

@@ -55,10 +55,28 @@ form returning 5× more confirms quoting matters.
 ## How affiliation is determined
 
 **At query time**, by the source. `"<term>"[Affiliation]` asks NCBI for records
-whose affiliation field contains the phrase, so no post-filter is needed.
+whose affiliation field contains the phrase, so no post-filter is needed and
+nothing non-affiliated is ever downloaded.
 
-This is the pattern OSTI could not use, because OSTI's `author:` index does not
-cover affiliation text. PMC's does.
+### Why PMC can do what OSTI cannot
+
+This is the contrast worth understanding, because it explains why the two
+spiders look so different.
+
+Both sources hold the same information — an affiliation attached to each
+author. The difference is whether it is **indexed and queryable**:
+
+| | PMC | OSTI |
+| --- | --- | --- |
+| Affiliation stored per author | yes | yes |
+| Affiliation **searchable** | **yes** — `[Affiliation]` | **no** — `author:` indexes names only |
+| Result | query-side filter | broad query + per-record filter |
+
+So PMC is not better-designed on our side; it is simply a source that exposes
+the field we need. Given the same capability, [[OSTI]] would use it too.
+
+The practical consequence: PMC downloads only what it should, whereas OSTI must
+fetch ~3× the metadata it keeps in order to see the author affiliations at all.
 
 **Caveat:** matching is still by *name string*, not by an institution
 identifier, so it inherits the usual ambiguity — "Washington University" in

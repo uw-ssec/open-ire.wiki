@@ -59,6 +59,30 @@ name-matched authors with institutional affiliation".
 `years_at_institution()` also gives us affiliation *years*, which no other
 spider provides.
 
+### Why an ID beats a name
+
+Every other spider matches institutions by **name**, which is why [[OSTI]]
+needs an exclusion list for Washington University in St. Louis, George
+Washington, Washington State and the rest. Names are ambiguous, abbreviated
+inconsistently, and occasionally misspelled in the source.
+
+`i201448701` has none of those problems. It is UW or it is not. No exclusion
+list, no substring matching, no misspellings to chase.
+
+This is why OpenAlex is the model to aim at where a source supports it — and
+why, where a source does not, we fall back to names reluctantly rather than by
+preference.
+
+### Why ambiguous authors are set aside rather than guessed
+
+When two candidates survive both filters, the spider does **not** pick one. It
+writes the author to `output/openalex_ambiguous_authors.csv` with the reason
+and moves on.
+
+Guessing would silently attach one person's publications to another, which is
+worse than a gap: a gap is visible and fixable, a wrong attribution looks like
+data. The CSV makes the uncertainty explicit and reviewable.
+
 ## A caveat worth knowing
 
 OpenAlex rows contain **no literal UW string** — affiliation was established by

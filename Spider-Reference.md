@@ -143,6 +143,46 @@ If `extra` records no query, re-run the source's search by hand with each term
 below to work out which one matched — and remember that for a full-text-searching
 source such as OSTI the phrase may not appear in the metadata at all.
 
+## Common questions
+
+**Why does OSTI search full text if that pulls in non-UW articles?**
+Because it is the only way to reach author affiliations. OSTI stores an
+affiliation on each author but does not index it — `author:"university of
+washington"` returns **0**. The broad `q` searches every field at once, so it
+finds those author strings, and sweeps in the PDF full text as a side effect.
+Of 346 genuine UW articles in a 1,000-record sample, **190 (55%) named UW only
+on an author** and would be invisible to a `research_org:` query. We take the
+noise and filter it out ourselves. Full detail on [[OSTI]].
+
+**Then why doesn't PMC need that?**
+Because NCBI indexes affiliation and lets us query it — `[Affiliation]`. Same
+data, different API capability. See [[PMC]].
+
+**Why not copy OSTI's filter to NOAA and CDC Stacks?**
+A filter needs something to check. Those spiders capture no affiliation
+metadata at all, so the check would reject everything. They need extraction
+work first — and we have not yet confirmed the sources even publish it. See
+[[NOAA]].
+
+**Why match institutions by name at all, given the ambiguity?**
+Only where we must. [[OpenAlex]] uses an institution ID and needs no name
+matching; [[Web of Science]] uses a curated organization field. Name matching
+is the fallback for sources that offer nothing better, and it is why [[OSTI]]
+carries an exclusion list for Washington University in St. Louis, George
+Washington, Washington State and the rest.
+
+**An article I expected is missing — where do I start?**
+Check `extra["duplicate_sources"]` on other rows first: it may have been found
+and de-duplicated into a copy from another repository. For [[OpenAlex]] and
+[[Web of Science]], check whether the author is in [[Datamart]]'s current-faculty
+list at all. For [[OSTI]], check whether the record has any affiliation metadata
+— if it has none, the filter drops it by design.
+
+**An article is present but looks unrelated to UW — how did it get in?**
+Check its `repository`. If it is ERIC, EPA, NOAA or CDC Stacks, no affiliation
+check was applied and a search hit was enough. If it is OSTI, check
+`extra["affiliation_evidence"]` for what justified keeping it.
+
 ## Known gaps
 
 - **Only OSTI filters on affiliation.** ERIC, EPA, NOAA and CDC Stacks collect

@@ -72,9 +72,17 @@ is included, so the divergence between the two sources is preserved. This is
 the only record that a second spider ever found the article, and it matters
 when tracing: a NOAA row may carry proof that OSTI held the same paper.
 
-One consequence worth knowing: because de-duplication is first-come and does
-not consider affiliation, an unfiltered row from a spider with no affiliation
-check can survive over an OSTI duplicate that *was* verified as UW.
+**Why first-come, and why that is worth watching.** The pipeline keeps whichever
+copy arrived first and drops the rest; it has no notion of one source being
+better than another. So if [[NOAA]] — which applies no affiliation check — holds
+a paper that [[OSTI]] also finds and *has* verified as UW, the unverified NOAA
+row is the one that survives, and OSTI's verified copy is dropped into
+`duplicate_sources`.
+
+The article is still ours and still correct in this case, since OSTI vouched for
+it. But it means **the surviving row is not necessarily the best-attested one**,
+and a future cleanup that judges rows by their own metadata should consult
+`duplicate_sources` rather than assume the stored row is the whole story.
 
 It deliberately does **not** drop an article that matches itself — that bug
 (#113) previously blocked re-crawls from repairing missing PDFs.
@@ -103,6 +111,26 @@ re-crawl updates rather than duplicates.
 inside the spider, in `parse()`, before yielding — so a non-affiliated record
 never enters the pipeline at all and costs no download or upload. Every other
 spider applies no check.
+
+### Why not a pipeline stage?
+
+A filtering pipeline would be the tidier place for it, and it was written that
+way first. Two reasons it moved into the spider:
+
+**Affiliation is source-shaped.** Deciding whether a record is ours means
+reading fields that only that source has — OSTI's `contributing_org` and
+bracketed author strings mean nothing to NOAA. A shared pipeline stage would
+need per-source knowledge anyway, so the logic belongs with the source.
+
+**Cost.** OSTI drops about 65% of what it retrieves. Filtering in the spider
+means those records never reach `LocalFilePipeline` or `SharePointPipeline`, so
+we never download or upload the PDFs. A pipeline stage at position 1 would
+achieve the same, but only if it ran before the file stages — and it would
+still be carrying source-specific logic.
+
+If a second spider ever needs the same shape of check, the shared parts can be
+lifted out then. Generalising before there is a second caller was the mistake
+the first version made.
 
 ## Spider-specific overrides
 

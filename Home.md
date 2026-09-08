@@ -3,8 +3,10 @@ Welcome to the Open-IRE wiki!
 ## Start here
 
 * **[[Spider Reference]]** — how every spider finds articles, what it queries,
-  and how it decides an article is ours. Includes the procedure for tracing a
-  stored article back to the search that found it.
+  and how it decides an article is ours. Includes **common questions** (why
+  OSTI searches full text, why PMC does not need to, why an expected article
+  might be missing) and the procedure for tracing a stored article back to the
+  search that found it.
 * **[[Pipeline]]** — what happens to an item between the spider and the
   database.
 

@@ -75,10 +75,24 @@ Measured on the API (2026-08-31):
 So a scoped query returns roughly two-thirds of what the unscoped one does —
 the same over-collection shape as OSTI, though by a different mechanism.
 
-**ERIC has an upgrade path that NOAA and CDC Stacks lack:** its API exposes a
-queryable `institution` field, so it could move to query-side filtering like
-PMC, rather than needing a per-record check. That is a query change, not an
-extraction project.
+### Why ERIC is easier to fix than NOAA or CDC Stacks
+
+ERIC has something [[NOAA]] and [[CDC Stacks]] do not: a **queryable**
+`institution` field. That puts it in the same category as [[PMC]] — the fix is
+a query change, not an extraction project.
+
+The three cases, in increasing order of difficulty:
+
+| Source | Affiliation is… | Fix required |
+| --- | --- | --- |
+| [[PMC]] | indexed and queryable | already done |
+| **ERIC** | **indexed and queryable**, but we scrape HTML instead of using the API | switch to the API and scope the query |
+| [[OSTI]] | present but not queryable | broad query + per-record filter |
+| [[NOAA]], [[CDC Stacks]] | not captured, possibly not published | find out whether it exists at all |
+
+The catch for ERIC is that the spider currently scrapes the **website**, which
+has no affiliation parameter. Using `institution:` means moving to the API —
+a larger change than adding a filter, but a well-understood one.
 
 ## What we extract
 

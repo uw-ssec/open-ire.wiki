@@ -49,10 +49,27 @@ citation_text, keywords, publisher, volume
 ```
 
 There is no organization, institution, or author-affiliation field to filter
-on. **The OSTI approach cannot be transplanted here**: OSTI works because its
-API returns structured affiliations, and NOAA gives us none. Any affiliation
-work must start with extraction — first confirming whether NOAA's pages publish
-`citation_author_institution` or an equivalent at all.
+on.
+
+### Why the OSTI fix cannot simply be copied here
+
+A reasonable first instinct is "do what [[OSTI]] does — check each record after
+retrieval." That will not work, and the reason is worth being explicit about.
+
+OSTI's filter works because the API hands back structured affiliation fields to
+check *against*. NOAA hands back none. Copying the filter would give us a check
+with no input: every record would fail it, and we would collect nothing.
+
+The order of work here is therefore the reverse of OSTI's:
+
+1. **First**, find out whether NOAA's pages publish affiliation at all — the
+   Highwire standard defines `citation_author_institution`, but we have not
+   confirmed NOAA emits it. This needs Playwright, since plain requests get 403.
+2. **Then**, if it exists, extract it into `extra`.
+3. **Only then** is there anything to filter on.
+
+Until step 1 is answered, we do not know whether affiliation filtering is
+possible for NOAA at all.
 
 For scale: of 23,550 NOAA rows in the 2026-06-16 database, only **159** contain
 any UW string anywhere in their stored metadata.

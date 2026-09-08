@@ -43,9 +43,20 @@ search *by person* rather than by keyword. That is why those two spiders have
 no over-collection problem: affiliation was settled upstream, before any
 article was looked at.
 
-Note the scope: **current faculty only**. Former faculty, students,
-postdocs and staff are outside it, which bounds what the author-search spiders
-can find.
+### Why this matters more than it looks
+
+Everything the author-search spiders find depends on this list. If a person is
+not in it, [[OpenAlex]] and [[Web of Science]] will never search for them, and
+their work will not be collected by those routes no matter how UW-affiliated it
+is.
+
+Note the scope: **current faculty only** (`current_faculty_ind = 'Y'`). Former
+faculty, students, postdocs and staff are outside it. So is anyone whose record
+lacks a first name, last name, or NetID.
+
+That is a deliberate boundary, not an oversight — but it means "we did not find
+it in OpenAlex" can mean "the author was not on the list", not "the article
+does not exist". Worth checking first when an expected article is missing.
 
 ## What it produces
 
