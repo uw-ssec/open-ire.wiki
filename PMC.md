@@ -69,7 +69,7 @@ author. The difference is whether it is **indexed and queryable**:
 | | PMC | OSTI |
 | --- | --- | --- |
 | Affiliation stored per author | yes | yes |
-| Affiliation **searchable** | **yes** — `[Affiliation]` | **no** — `author:` indexes names only |
+| Affiliation **searchable** | **yes** — `[Affiliation]` | **no** — no author field exists at all |
 | Result | query-side filter | broad query + per-record filter |
 
 So PMC is not better-designed on our side; it is simply a source that exposes

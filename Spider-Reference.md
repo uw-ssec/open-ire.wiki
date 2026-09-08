@@ -147,8 +147,9 @@ source such as OSTI the phrase may not appear in the metadata at all.
 
 **Why does OSTI search full text if that pulls in non-UW articles?**
 Because it is the only way to reach author affiliations. OSTI stores an
-affiliation on each author but does not index it — `author:"university of
-washington"` returns **0**. The broad `q` searches every field at once, so it
+affiliation on each author and returns it in the response, but exposes **no
+author field in its query language at all** — `author:`, `authors:` and
+`creator:` return 0 even for an author name that is certainly on the record. The broad `q` searches every field at once, so it
 finds those author strings, and sweeps in the PDF full text as a side effect.
 Of the 294 genuine UW articles in an evenly-spread 1,100-record sample, **about
 half named UW only on an author** and would be invisible to a `research_org:`

@@ -43,24 +43,46 @@ research_org:(("university of washington" OR "univ. of washington"
 The second form is broader because OSTI spells the same institution several
 ways; `AND seattle` is what keeps Washington University in St. Louis out.
 
-**The gap is author affiliations.** OSTI records an affiliation against each
-author, inside the author string:
+**The gap is authors.** OSTI records an affiliation against each author, inside
+the author string, and returns it in the API response:
 
 ```
 "Shayit, Agam [University of Washington, Seattle, WA (United States)]"
 ```
 
-but its `author:` index contains **names only**. The affiliation text is not
-indexed:
+But **there is no author field in the query language at all** — not for
+affiliations, and not even for names. Every variant silently matches nothing,
+including an author who is certainly on the record (verified on 3642246, which
+lists Jules Nde):
 
-```
-author:"university of washington"   →  0 records
-```
+| Query | Hits |
+| --- | --- |
+| `osti_id:3642246` | 1 |
+| `osti_id:3642246 AND "Nde, Jules"` (plain `q`) | **1** |
+| `osti_id:3642246 AND author:"Nde, Jules"` | 0 |
+| `osti_id:3642246 AND author:Nde` | 0 |
+| `osti_id:3642246 AND authors:"Nde, Jules"` | 0 |
+| `osti_id:3642246 AND author_name:"Nde"` | 0 |
+| `osti_id:3642246 AND creator:"Nde, Jules"` | 0 |
 
-So there is no structured query that asks for *"articles with a UW author."*
-The only query that reaches that text is the broad `q`, because `q` searches
-**every field at once** — and the PDF full text comes along with it. We cannot
-subscribe to just the author field.
+The name is findable through the general `q` but through no fielded query. An
+unrecognised prefix is not rejected — it returns zero results, which looks
+identical to "no matches" and is easy to mistake for a real answer.
+
+**Returned is not the same as indexed.** The affiliation is in the JSON we get
+back, which is why our own check can read it. It is simply not in anything
+OSTI will let us search on.
+
+### Why not query `research_org: OR author_affiliation:`?
+
+This is the natural next question, and the logic is right — that OR is exactly
+what we want. It cannot be written as a query because the right-hand side has
+no field to name: there is no `author_affiliation:`, and no `author:` either.
+
+So we run precisely that OR, but **client-side**, on the records the broad
+query returns. `_affiliation_evidence()` computes the work side and the author
+side separately and keeps the record if **either** is non-empty — the same
+predicate, evaluated where the data actually is.
 
 **The cost of not doing this is large.** Sampling 1,100 records spread evenly
 across the whole result set (2026-09-07), of the 294 that carry a UW
@@ -104,7 +126,12 @@ Verified on record [10158090](https://www.osti.gov/biblio/10158090):
 | Probe | Hits |
 | --- | --- |
 | `osti_id:10158090 AND fulltext:"university of washington"` | **1** |
-| `… AND title:` / `description:` / `research_org:` / `author:` | 0 |
+| `… AND title:` / `description:` / `research_org:` | 0 |
+
+(`author:` is omitted deliberately: it returns 0 for every query, so a zero
+there would prove nothing. `title:`, `description:`, `fulltext:`,
+`research_org:` and `sponsor_org:` were each confirmed working against a record
+where the phrase is known to be present.)
 
 The phrase appears nowhere in that record's metadata or on its biblio page.
 
