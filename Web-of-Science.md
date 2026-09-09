@@ -30,13 +30,7 @@ AU=("<Last, First>") AND OG=("University of Washington") AND PY=(2018-<year>)
 | `OG=` | organization-enhanced | `OPEN_IRE_WOS_ORGANIZATION` |
 | `PY=` | publication year | `-a start_year` / `-a end_year`, default 2018 to now |
 
-Request parameters: `databaseId=WOS`, `count=25`, `page`, `sortField=PY+D`.
-
-## Full text and phrases
-
-Not applicable — this is a fielded query language, not a free-text search.
-Untested empirically (no API key available while writing this page), so the
-behavior described here is read from the code.
+For other possible query terms, see [Clarivate's advanced query help page](https://webofscience.zendesk.com/hc/en-us/articles/20130361503249-Advanced-Search-Query-Builder).
 
 ## How affiliation is determined
 
@@ -45,22 +39,16 @@ Clarivate curates it, unifying an institution's many name variants under one
 canonical heading, so it is closer to OpenAlex's institution ID than to a raw
 string match.
 
-Because `AU=` and `OG=` are ANDed, a result must be **both** the named author
-**and** UW-affiliated. There is no post-filter and no exclusion list; the
-source does the disambiguation.
-
 `OPEN_IRE_WOS_ORGANIZATION = "University of Washington"` in
 `src/open_ire/settings/base.py`.
 
 ## What we extract
 
 Title, authors, DOI, publication date (month and season formats both handled),
-and the WoS UID as `reference`. Document types map through `TYPE_MAP` to
-`ArticleType.SCHOLARLY_ARTICLE` or `OTHER`; `url` is built from the DOI, or the
+and the WoS UID as `reference`. `url` is built from the DOI, or the
 UID when there is none.
 
-`extra` holds `journal_name`, `wos.type`, and — importantly for tracing —
-**`searched_author`**, the UW author whose search produced this article.
+`extra` holds `journal_name`, `wos.type`, and `searched_author`, the author whose search produced this article.
 
 ## Notes
 
