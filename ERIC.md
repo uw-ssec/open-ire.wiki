@@ -1,7 +1,4 @@
-# ERIC
-
-Education literature from the Education Resources Information Center.
-`src/open_ire/spiders/eric.py`.
+Education literature from the Education Resources Information Center. `src/open_ire/spiders/eric.py`.
 
 - Site: <https://eric.ed.gov/>
 - API docs: <https://eric.ed.gov/?api> — **the spider does not use the API**
@@ -26,13 +23,8 @@ https://eric.ed.gov/?q=<term>&ft=on&pg=<page>
 | `ft` | `on` — full-text-available records only |
 | `pg` | page number |
 
-`q` is unscoped: it searches everything ERIC indexes, with no way to say
-*affiliation*. Results are parsed from HTML with CSS selectors
-(`.r_t a` for result links, then `.title`, `.abstract`, `.r_a>div>div` on the
-detail page), and pagination follows the "Next Page »" link.
-
-A Bruno collection for exploring the API used to live at `src/api/eric/`; it
-was removed in #129 once the HTML spider was written.
+`q` is unscoped: it searches everything ERIC indexes, with no way to say *affiliation*. Results are parsed from HTML with CSS selectors
+(`.r_t a` for result links, then `.title`, `.abstract`, `.r_a>div>div` on the detail page), and pagination follows the "Next Page »" link.
 
 ## Full text and phrases
 
@@ -49,8 +41,7 @@ UW connection at all.
 ## How affiliation is determined
 
 **It isn't.** The spider applies no affiliation check; whatever the search
-returns is collected. `extra` is empty for ERIC rows — no organization metadata
-is captured.
+returns is collected. 
 
 ### The intended approach (not yet implemented)
 
@@ -108,10 +99,6 @@ so affiliation cannot be re-checked offline from our data.
 ERIC records their search term **accidentally**: `url` is the search URL with
 `q=` embedded, so the term that found an article is recoverable from the row.
 No other non-OSTI spider offers even that.
-
-## Notes
-
-Standard pipeline, no overrides — see [[Pipeline]].
 
 ## 2025-03-28
 
