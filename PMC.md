@@ -69,14 +69,14 @@ author. The difference is whether it is **indexed and queryable**:
 | | PMC | OSTI |
 | --- | --- | --- |
 | Affiliation stored per author | yes | yes |
-| Affiliation **searchable** | **yes** — `[Affiliation]` | **no** — no author field exists at all |
+| Affiliation **searchable** | **yes** — a dedicated `[Affiliation]` field | **partly** — only inside the author entry, via `author=` |
 | Result | query-side filter | broad query + per-record filter |
 
-So PMC is not better-designed on our side; it is simply a source that exposes
-the field we need. Given the same capability, [[OSTI]] would use it too.
-
-The practical consequence: PMC downloads only what it should, whereas OSTI must
-fetch ~3× the metadata it keeps in order to see the author affiliations at all.
+The difference is that PMC models affiliation as its own field, so a query can
+ask for it precisely. OSTI stores it inside the author string, so a query can
+only reach it as free text — which matches, but imprecisely, since OSTI does
+not enforce quoted phrases. PMC therefore needs no post-filter and [[OSTI]]
+does.
 
 **Caveat:** matching is still by *name string*, not by an institution
 identifier, so it inherits the usual ambiguity — "Washington University" in

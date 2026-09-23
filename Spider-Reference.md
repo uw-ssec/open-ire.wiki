@@ -56,16 +56,16 @@ The worked example is OSTI record
 [10158090](https://www.osti.gov/biblio/10158090) — *"Fish Passage Center;
 Columbia Basin Fish and Wildlife Authority, 1993 Annual Report"*, research org
 *Columbia Basin Fish and Wildlife Authority*. The string "washington" appears
-**nowhere** in its metadata, yet it was collected. Field-scoped probes isolate
-the match exactly:
+**nowhere** in its metadata, yet it was collected. Querying the record with
+each of OSTI's fielded parameters isolates the match:
 
-| Probe | Hits |
+| Probe (all with `osti_id=10158090`) | Hits |
 | --- | --- |
-| `osti_id:10158090 AND "university of washington"` | 1 |
-| `osti_id:10158090 AND fulltext:"university of washington"` | **1** |
-| `osti_id:10158090 AND title:…` / `description:…` / `research_org:…` / `author:…` | 0 |
+| `fulltext="university of washington"` | **1** |
+| `title=` / `description=` / `research_org=` | 0 |
 
-It matched the indexed **full text of the PDF**. See [[OSTI]] for the fix.
+It matched the indexed **full text of the PDF**. See [[OSTI]] for how the
+spider handles this.
 
 ## Search terms
 
@@ -146,15 +146,13 @@ source such as OSTI the phrase may not appear in the metadata at all.
 ## Common questions
 
 **Why does OSTI search full text if that pulls in non-UW articles?**
-Because it is the only way to reach author affiliations. OSTI stores an
-affiliation on each author and returns it in the response, but exposes **no
-author field in its query language at all** — `author:`, `authors:` and
-`creator:` return 0 even for an author name that is certainly on the record. The broad `q` searches every field at once, so it
-finds those author strings, and sweeps in the PDF full text as a side effect.
-Of the 294 genuine UW articles in an evenly-spread 1,100-record sample, **about
-half named UW only on an author** and would be invisible to a `research_org:`
-query. We take the noise and filter it out ourselves. Full detail on [[OSTI]],
-including why any single drop-rate figure is misleading.
+The general `q` search reaches every field at once, and the PDF text comes with
+it. It is what the spider uses today. OSTI does have fielded parameters —
+`author`, `research_org` — and `author` does reach the affiliation, because
+OSTI stores it inside the author's own string. Narrowing the query to those is
+planned, but it will not remove the need for the per-record check: OSTI does
+not enforce quoted phrases, so a scoped query still returns Washington State,
+Washington University in St. Louis and George Washington. See [[OSTI]].
 
 **If we pull everything, how do we then drop the full-text-only matches — do we
 re-fetch each record?**
@@ -179,8 +177,9 @@ work first — and we have not yet confirmed the sources even publish it. See
 Only where we must. [[OpenAlex]] uses an institution ID and needs no name
 matching; [[Web of Science]] uses a curated organization field. Name matching
 is the fallback for sources that offer nothing better, and it is why [[OSTI]]
-carries an exclusion list for Washington University in St. Louis, George
-Washington, Washington State and the rest.
+has to distinguish UW from Washington University in St. Louis, Washington
+State, George Washington and the Eastern/Central/Western Washington
+universities — all of which share the words.
 
 **An article I expected is missing — where do I start?**
 Check `extra["duplicate_sources"]` on other rows first: it may have been found
