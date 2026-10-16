@@ -100,7 +100,11 @@ ERIC records their search term **accidentally**: `url` is the search URL with
 `q=` embedded, so the term that found an article is recoverable from the row.
 No other non-OSTI spider offers even that.
 
-## 2025-03-28
+## Organizational Authors (2026-10-15)
+
+ERIC doesn't distinguish organizational authors from people: "Ohio Department of Education" (EJ480177) appears in the same markup as any personal name, and the API doesn't flag it either. They're rare, but they get parsed as personal names (e.g. "Department of Education, Ohio"), and unlike [[PMC]] there's no signal a fix for #125 could use.
+
+## Initial Implementation Notes (2025-03-28)
 
 * [Intro to the API (YouTube)](https://www.youtube.com/watch?v=SCIxFmJWgD4) states multiple times that the metadata is in the public domain
 * Returns 20 results by default, can increase to 200 based on the rows parameter
