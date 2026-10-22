@@ -11,6 +11,10 @@ pixi run search-terms osti "university of washington"
 pixi run resume osti --skip-existing-with-files   # re-attempt missing PDFs
 ```
 
+## Contributing Organization (2026-10-22)
+
+- `contributing_org` is listed as [API endpoint](https://www.osti.gov/api/v1/docs#endpoints-recordlist), but does not work: query returns full corpus (2.6M records)
+
 ## What we query
 
 One request per search term, paginated 100 rows at a time:
