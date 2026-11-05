@@ -16,7 +16,7 @@ and the tracing procedure.
 
 | Spider | Transport | Query scoped to affiliation? | Full-text search? | Affiliation filter | Records its query? |
 | --- | --- | --- | --- | --- | --- |
-| [[OSTI]] | JSON API | No — site-wide `q` | **Yes** (verified) | Per record, on metadata | `search_term` |
+| [[OSTI]] | JSON API | **Yes** — `research_org` + `author` (verified) | No — fielded, never `q` (verified) | Per record, on metadata | `search_term`, `search_field` |
 | [[PMC]] | JSON API (E-utilities) | **Yes** — `[Affiliation]` (verified) | No (field-scoped) | Query-side | **no** |
 | [[OpenAlex]] | JSON API | **Yes** — institution ID | No | Query-side + per-author | `searched_author` |
 | [[Web of Science]] | JSON API | **Yes** — `OG=` | No (_unverified_) | Query-side | `searched_author` |
@@ -56,21 +56,26 @@ The worked example is OSTI record
 [10158090](https://www.osti.gov/biblio/10158090) — *"Fish Passage Center;
 Columbia Basin Fish and Wildlife Authority, 1993 Annual Report"*, research org
 *Columbia Basin Fish and Wildlife Authority*. The string "washington" appears
-**nowhere** in its metadata, yet it was collected. Querying the record with
-each of OSTI's fielded parameters isolates the match:
+**nowhere** in its metadata, yet it was collected, because the spider then
+searched the general `q` parameter. Probing the record field by field isolates
+the match (re-measured 2026-11-04):
 
 | Probe (all with `osti_id=10158090`) | Hits |
 | --- | --- |
-| `fulltext="university of washington"` | **1** |
-| `title=` / `description=` / `research_org=` | 0 |
+| `q="university of washington"` | **1** |
+| `author="university of washington"` | 0 |
+| `research_org="university of washington"` | 0 |
 
-It matched the indexed **full text of the PDF**. See [[OSTI]] for how the
-spider handles this.
+It matched the indexed **full text of the PDF**. [[OSTI]] now queries
+`research_org` and `author` instead of `q`, so this record is excluded at the
+source — but the lesson stands for every spider still issuing an unscoped
+query.
 
 ## Search terms
 
-All term-based spiders share one list, `OPEN_IRE_SEARCH_TERMS` in
-`src/open_ire/settings/base.py`:
+Term-based spiders share one list, `OPEN_IRE_SEARCH_TERMS` in
+`src/open_ire/settings/base.py` — with one exception: [[OSTI]] searches
+affiliation fields, so it defaults to `OPEN_IRE_INSTITUTION_NAMES` instead.
 
 ```
 friday harbor laboratories
@@ -140,28 +145,28 @@ found it and been de-duplicated away.
 | `articleoaevidence` | open-access evidence — `kind`, `source`, `supports_oa`, raw `data` |
 
 If `extra` records no query, re-run the source's search by hand with each term
-below to work out which one matched — and remember that for a full-text-searching
-source such as OSTI the phrase may not appear in the metadata at all.
+below to work out which one matched — and remember that where a source searches
+full text, the phrase may not appear in the metadata at all.
 
 ## Common questions
 
-**Why does OSTI search full text if that pulls in non-UW articles?**
-The general `q` search reaches every field at once, and the PDF text comes with
-it. It is what the spider uses today. OSTI does have fielded parameters —
-`author`, `research_org` — and `author` does reach the affiliation, because
-OSTI stores it inside the author's own string. Narrowing the query to those is
-planned, but it will not remove the need for the per-record check: OSTI does
-not enforce quoted phrases, so a scoped query still returns Washington State,
-Washington University in St. Louis and George Washington. See [[OSTI]].
+**Does OSTI search full text?**
+No — not any more. It queries the `research_org` and `author` parameters, and
+neither reaches the indexed PDF text that the general `q` searches. `author`
+works for this because OSTI stores each author's affiliation inside the
+author's own string. See [[OSTI]].
 
-**If we pull everything, how do we then drop the full-text-only matches — do we
-re-fetch each record?**
-No. OSTI's search endpoint returns **complete records**, not just IDs, so the
+**Then why does OSTI still check each record?**
+Because a fielded query is not a precise one. `author` ignores quotes, word
+order and punctuation, so it still returns Washington State, Washington
+University in St. Louis and George Washington. Every record is checked against
+its own affiliation metadata before it becomes an item.
+
+OSTI's search endpoint returns **complete records**, not just IDs, so the
 response that carries the noise also carries the affiliation fields needed to
-judge it. The check reads what we already have and costs no extra request. It
-runs in the spider before the item is yielded, so rejected records never reach
-the download or upload stages — we pay for the extra metadata, never for the
-PDFs. See [[OSTI]] for the code path and a worked example.
+judge it. The check costs no extra request, and it runs before the item is
+yielded, so rejected records never reach the download or upload stages. See
+[[OSTI]] for the code path and a worked example.
 
 **Then why doesn't PMC need that?**
 Because NCBI indexes affiliation and lets us query it — `[Affiliation]`. Same

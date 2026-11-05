@@ -80,7 +80,7 @@ does.
 
 **Caveat:** matching is still by *name string*, not by an institution
 identifier, so it inherits the usual ambiguity — "Washington University" in
-St. Louis is a different institution. Unlike OSTI, no exclusion list is applied.
+St. Louis is a different institution. No exclusion list is applied.
 This has not been measured.
 
 ## What we extract
