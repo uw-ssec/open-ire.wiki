@@ -13,41 +13,26 @@ The purpose of this wiki is to provide a central repository for collaborators to
 
 ## Archive of Earlier Wiki Pages
 
-The pages below were largely authored by LLMs and are preserved for reference. They include some useful findings and examples, but also a lot of extraneous information or conjectures, making the pages burdensome to use effectively. If you find something worth carrying forward, check it against the source or your own observations, then summarize it in your own words on a current wiki page.
+The pages below were largely authored by LLMs and are preserved for reference. They include some useful findings and examples, but also a lot of extraneous information or conjectures, making the pages burdensome to use effectively. If you find something worth carrying forward, check it against the source or your own observations, revise the text for conciseness and move it over to current page(s).
 
-* **[[Spider Reference]]** — how every spider finds articles, what it queries,
-  and how it decides an article is ours. Includes **common questions** (why
-  OSTI checks every record, why PMC does not need to, why an expected article
-  might be missing) and the procedure for tracing a stored article back to the
-  search that found it.
-* **[[Pipeline]]** — what happens to an item between the spider and the
-  database.
+General information:
 
-### Spiders
+* [[Spider Reference]]
+* [[Pipeline]]
 
-Article discovery:
+Article discovery spiders:
 
-| Page | Source | Transport | Affiliation check |
-| --- | --- | --- | --- |
-| [[OSTI]] | OSTI.GOV | JSON API | per record |
-| [[PMC]] | PubMed Central | JSON API | query-side |
-| [[OpenAlex]] | OpenAlex | JSON API | query-side (institution ID) |
-| [[Web of Science]] | Clarivate | JSON API | query-side (`OG=`) |
-| [[ERIC]] | eric.ed.gov | HTML scrape | **none** |
-| [[EPA]] | EPA Science Inventory | HTML scrape | **none** |
-| [[NOAA]] | NOAA repository | HTML scrape (Playwright) | **none** |
-| [[CDC Stacks]] | stacks.cdc.gov | HTML scrape (Playwright) | **none** |
+* [[OSTI]]
+* [[PubMed Central (PMC)|PMC]]  | JSON API | query-side |
+* [[OpenAlex]]
+* [[Web of Science]]
+* [[ERIC]]
+* [[EPA]]
+* [[NOAA]]
+* [[CDC Stacks]]
 
 Supporting spiders:
 
 * [[Datamart]] — current UW faculty from UW Libraries (feeds OpenAlex and WoS)
-* [[OA Evidence]] — `oa_license` and `oa_doaj`, open-access evidence for
-  articles we already hold
+* [[OA Evidence]] — open-access evidence for articles we already hold
 * [[Unavailable Articles]] — re-checks stored articles for link rot
-
-### Conventions
-
-Pages record **what the code does today**, with measurements dated and marked
-as verified or unverified. If you measure something currently marked
-unverified, please update the page and say when you measured it — the sources
-change underneath us.
