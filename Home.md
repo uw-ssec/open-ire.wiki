@@ -23,7 +23,7 @@ General information:
 Article discovery spiders:
 
 * [[OSTI]]
-* [[PubMed Central (PMC)|PMC]]  | JSON API | query-side |
+* [[PubMed Central (PMC)|PMC]]
 * [[OpenAlex]]
 * [[Web of Science]]
 * [[ERIC]]
@@ -33,6 +33,6 @@ Article discovery spiders:
 
 Supporting spiders:
 
-* [[Datamart]] — current UW faculty from UW Libraries (feeds OpenAlex and WoS)
+* [[UW Libraries Datamart|Datamart]] — current UW faculty records
 * [[OA Evidence]] — open-access evidence for articles we already hold
 * [[Unavailable Articles]] — re-checks stored articles for link rot
