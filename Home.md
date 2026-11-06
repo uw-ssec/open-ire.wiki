@@ -1,6 +1,19 @@
-Welcome to the Open-IRE wiki!
+Welcome to the Open-IRE Wiki!
 
-## Start here
+> A complex system that works has evolved from a simple system that worked. A complex system built from scratch won’t work. — John Gall, 1975
+
+The purpose of this wiki is to provide a central repository for collaborators to record their open questions, current understanding of how things work, hard-learned lessons, undocumented quirks in APIs, and so on. The wiki is a living document and is not meant to be authoritative or complete.
+
+## Guidelines
+
+1. The wiki is written by human collaborators for themselves.
+2. Be concise, use plain language, and be kind to the human reader(s) — most likely a future you and your teammates.
+3. If you encounter information that you know is wrong or incomplete, or something can be explained better, make the necessary changes.
+4. Add a brief summary of what you did in "Edit message" whenever editing pages.
+
+## Archive of Earlier Wiki Pages
+
+The pages below were largely authored by LLMs and are preserved for reference. They include some useful findings and examples, but also a lot of extraneous information or conjectures, making the pages burdensome to use effectively. If you find something worth carrying forward, check it against the source or your own observations, then summarize it in your own words on a current wiki page.
 
 * **[[Spider Reference]]** — how every spider finds articles, what it queries,
   and how it decides an article is ours. Includes **common questions** (why
@@ -10,7 +23,7 @@ Welcome to the Open-IRE wiki!
 * **[[Pipeline]]** — what happens to an item between the spider and the
   database.
 
-## Spiders
+### Spiders
 
 Article discovery:
 
@@ -32,7 +45,7 @@ Supporting spiders:
   articles we already hold
 * [[Unavailable Articles]] — re-checks stored articles for link rot
 
-## Conventions
+### Conventions
 
 Pages record **what the code does today**, with measurements dated and marked
 as verified or unverified. If you measure something currently marked
