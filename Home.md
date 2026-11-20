@@ -15,7 +15,7 @@ The purpose of this wiki is to provide a central repository for collaborators to
 
 * [[LLM-use Policy]]
 * Spiders:
-** [[CDC Stacks]]
+  * [[CDC Stacks]]
 
 ---
 ---
