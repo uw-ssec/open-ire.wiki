@@ -14,6 +14,11 @@ The purpose of this wiki is to provide a central repository for collaborators to
 ## Revised/New Pages
 
 * [[LLM-use Policy]]
+* Spiders:
+** [[CDC Stacks]]
+
+---
+---
 
 ## Archive of Earlier Wiki Pages
 
@@ -33,7 +38,6 @@ Article discovery spiders:
 * [[ERIC]]
 * [[EPA]]
 * [[NOAA]]
-* [[CDC Stacks]]
 
 Supporting spiders:
 
